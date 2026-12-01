@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>צל״ם פלוגה</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Secular+One&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{
+  --bg:#ECE7D4;--paper:#F8F5EA;--panel:#E0D9BE;--ink:#232A19;--ink-2:#5B614A;--line:#CBC3A3;
+  --olive:#4B5D2F;--olive-hover:#3E4E26;--on-olive:#F5F1E1;--band:#36441F;--band-ink:#EAE5CC;
+  --ok:#36650F;--ok-bg:#DCEAC6;--warn:#835308;--warn-bg:#F5E2B8;--bad:#962A2A;--bad-bg:#F4D4CF;--focus:#8A6A1F;
+  --f-display:"Secular One","Heebo",system-ui,sans-serif;--f-body:"Heebo",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#181C12;--paper:#22271A;--panel:#2C3322;--ink:#E8E3CD;--ink-2:#A8A78D;--line:#3B442E;
+  --olive:#8FA65A;--olive-hover:#A3BA6C;--on-olive:#161A10;--band:#242B18;--band-ink:#E8E3CD;
+  --ok:#A9D27B;--ok-bg:#2A3B1B;--warn:#E7B85E;--warn-bg:#3B2E13;--bad:#F09B91;--bad-bg:#42221F;--focus:#E7B85E;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{direction:rtl;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:16px;padding-right:16px}
+header.band{background:var(--band);color:var(--band-ink);position:sticky;top:0;z-index:5}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-block:12px 8px}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(22px,4vw,28px);margin:0;cursor:pointer}
+.hrow .search{flex:1;max-width:340px;min-width:180px}
+.hrow .search input{background:var(--paper);border-color:transparent}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+nav a{color:var(--band-ink);text-decoration:none;padding:6px 12px;border-radius:999px;font-size:14px;white-space:nowrap;opacity:.85}
+nav a:hover{background:rgba(255,255,255,.08);opacity:1}
+nav a.on{background:var(--band-ink);color:var(--band);opacity:1;font-weight:500}
+main.wrap{display:flex;flex-direction:column;gap:20px;padding-block:20px 60px}
+h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0}
+h3{font-size:15px;margin:0}
+.muted{font-size:13px;color:var(--ink-2)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.tile{background:var(--panel);border-radius:8px;padding:10px 14px}
+.tile .k{font-size:13px;color:var(--ink-2)}
+.tile .v{font-family:var(--f-display);font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile.alert .v{color:var(--bad)}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.tcard{--tc:#888;display:flex;flex-direction:column;gap:6px;text-align:right;background:color-mix(in srgb,var(--tc) 14%,var(--paper));border:1px solid color-mix(in srgb,var(--tc) 45%,var(--line));border-inline-start:8px solid var(--tc);border-radius:10px;padding:14px 16px;cursor:pointer;color:var(--ink);font:inherit}
+.tcard:hover{background:color-mix(in srgb,var(--tc) 24%,var(--paper))}
+.tcard .nm{font-family:var(--f-display);font-size:22px}
+.tcard .st{display:flex;gap:12px;font-size:13px;color:var(--ink-2);flex-wrap:wrap}
+.tcard .st b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sync{display:inline-block;font-size:12px;background:var(--ok-bg);color:var(--ok);border-radius:999px;padding:1px 8px}
+.flag{display:inline-block;font-size:12px;background:var(--bad-bg);color:var(--bad);border-radius:999px;padding:1px 8px}
+.flag.w{background:var(--warn-bg);color:var(--warn)}
+.thead{--tc:#888;border-inline-start:8px solid var(--tc);padding:4px 14px;display:flex;flex-direction:column;gap:4px}
+.soldiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.sc{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:right;font:inherit;color:var(--ink)}
+.sc:hover{border-color:var(--olive)}
+.sc.gone{opacity:.75;border-style:dashed}
+.sc .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sc .nm{font-weight:700;font-size:16px}
+.sc .ma{font-family:var(--f-mono);font-size:12px;color:var(--ink-2);unicode-bidi:plaintext}
+.wpn{font-size:14px}
+.mono{font-family:var(--f-mono);unicode-bidi:plaintext}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;gap:6px;align-items:baseline;background:var(--panel);border-radius:6px;padding:2px 8px;font-size:13px}
+.chip .mono{font-size:12px;color:var(--ink-2)}
+.chip.note{box-shadow:inset 0 0 0 1px var(--warn)}
+.chip.miss{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2)}
+.chip.ex{background:transparent;box-shadow:inset 0 0 0 1px var(--olive)}
+.sc .nt{font-size:13px;color:var(--ink-2);white-space:pre-wrap}
+.empty{color:var(--ink-2);font-size:14px;padding:20px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th{text-align:right;font-weight:700;font-size:13px;background:var(--panel);padding:7px 9px;white-space:nowrap;position:sticky;top:0}
+td{padding:7px 9px;border-top:1px solid var(--line);vertical-align:top}
+td.c{text-align:center}
+td.num{font-variant-numeric:tabular-nums;text-align:center}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--panel)}
+tr.tot td{font-weight:700;background:var(--panel)}
+td .mono{font-size:12px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px;vertical-align:middle}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-2);min-width:0}
+input,select,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-height:38px;width:100%}
+textarea{min-height:60px;resize:vertical}
+input.mono{unicode-bidi:plaintext;text-align:right}
+input[type=color]{padding:2px;width:60px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+button,.btn{font:inherit;font-size:14px;font-weight:500;border-radius:6px;padding:7px 14px;min-height:36px;cursor:pointer;border:1px solid var(--olive);background:transparent;color:var(--olive);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{background:var(--panel)}
+button.primary{background:var(--olive);color:var(--on-olive)}
+button.primary:hover{background:var(--olive-hover)}
+button.small{padding:3px 10px;min-height:30px;font-size:13px}
+button.danger{border-color:var(--bad);color:var(--bad)}
+button.danger.armed{background:var(--bad);color:var(--paper)}
+button[disabled]{opacity:.6;cursor:wait}
+header button{border-color:var(--band-ink);color:var(--band-ink)}
+header button:hover{background:rgba(255,255,255,.1)}
+.seg{display:inline-flex;border:1px solid var(--olive);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:32px}
+.seg button.on{background:var(--olive);color:var(--on-olive)}
+.err{color:var(--bad);font-size:14px;margin:0}
+.banner{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 14px;font-size:14px}
+.login{max-width:380px;margin:12vh auto 0;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.login label.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px}
+.login input[type=checkbox]{width:18px;height:18px;min-height:0}
+dialog{border:0;border-radius:12px;padding:0;background:var(--paper);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+.dlg>.hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dlg>.bd{padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.dlg>.ft{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:10px 0 0}
+legend{font-weight:700;font-size:14px;color:var(--olive);padding-inline-end:8px}
+.items{display:flex;flex-direction:column;gap:6px}
+.it{display:grid;grid-template-columns:130px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.it .lb{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.it .lb input{width:20px;height:20px;min-height:0;accent-color:var(--olive);flex:none}
+.it input[type=text]{min-height:34px;padding:5px 8px;font-size:14px}
+.it:not(.on) input.sv{opacity:.45}
+.markbox{background:var(--bad-bg);color:var(--bad);border-radius:8px;padding:8px 12px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--band);color:var(--band-ink);padding:10px 18px;border-radius:8px;font-size:14px;z-index:20;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.hl{background:var(--warn-bg);color:var(--ink);border-radius:3px}
+@media (max-width:560px){
+  .it{grid-template-columns:1fr 1fr}
+  .it .lb{grid-column:1/-1}
+  .hrow .search{max-width:none;order:3;flex-basis:100%}
+}
+@media print{header,nav,.noprint{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+
+<section id="login" class="wrap" hidden>
+  <form class="login" id="loginForm">
+    <h2>צל״ם פלוגה</h2>
+    <p class="muted">הכניסה רק עם קוד.</p>
+    <label>קוד<input id="codeIn" type="password" autocomplete="current-password" required></label>
+    <label class="chk"><input type="checkbox" id="remember" checked> לזכור במכשיר הזה</label>
+    <p class="err" id="loginErr" hidden></p>
+    <button class="primary" type="submit" id="loginBtn">כניסה</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+<header class="band">
+  <div class="wrap">
+    <div class="hrow">
+      <h1 onclick="go('#')">צל״ם פלוגה</h1>
+      <div class="search"><input id="q" type="search" placeholder="חיפוש שם, מ.א או צ׳" aria-label="חיפוש"></div>
+      <div class="row">
+        <button class="small" onclick="reload()" title="רענון">רענון</button>
+        <button class="small" onclick="logout()">יציאה</button>
+      </div>
+    </div>
+    <nav id="nav"></nav>
+  </div>
+</header>
+<main class="wrap" id="view"></main>
+</div>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const API_URL = '';
+const DEMO = !API_URL || /[?&]demo\b/.test(location.search);
+
+// חייב להתאים ל-Code.gs
+const ITEMS = [
+  ['m5', 'M5'], ['mt', 'מטול'], ['shaa', 'שח״ע'], ['mik', 'מיקרון'], ['adi', 'עדי'],
+  ['trij', 'טריג׳'], ['shm', 'שח״מ (4)'], ['amral', 'אמר״ל'], ['mag', 'מאג'], ['knsp', 'קנספ'],
+  ['mtl', 'מטלון'], ['zv', 'זאבון'], ['r710', 'קשר 710'], ['olr', 'אולר'], ['mgb', 'מגבר'],
+  ['bino', 'משקפת 10/50'], ['tzyn', 'ציין'], ['mtzp', 'מצפן'], ['ido', 'עידו'], ['mpr', 'מפרו']
+];
+const LBL = Object.fromEntries(ITEMS);
+const GROUPS = [
+  ['כוונות ואמר״ל', ['m5', 'mpr', 'trij', 'amral']],
+  ['אמצעי לילה', ['shaa', 'mik', 'adi', 'ido', 'shm']],
+  ['נשק ומסייע', ['mt', 'mag', 'knsp', 'mtl', 'zv']],
+  ['ציוד', ['r710', 'olr', 'mgb', 'bino', 'tzyn', 'mtzp']]
+];
+const ORDER = GROUPS.flatMap(g => g[1]);
+const WTYPES = ['M4', 'M16', 'תבור', 'נגב', 'נגבון', 'מאג'];
+const TABLES = ['רחפנים', 'פערי נשקייה', 'פערי תחמושת', 'רכב', 'קשר'];
+const AMMO = 'פערי תחמושת';
+
+let CODE = '', D = null, VIEWMODE = 'cards';
+try { CODE = localStorage.getItem('pluga_code') || ''; VIEWMODE = localStorage.getItem('pluga_view') || 'cards'; } catch (e) {}
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const norm = s => String(s || '').trim().replace(/\s+/g, ' ');
+const digits = s => String(s || '').replace(/^0+/, '').trim();
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600);
+}
+
+/* ---------- API ---------- */
+
+async function api(fn, ...args) {
+  if (DEMO) return demoApi(fn, args);
+  let r;
+  try { r = await fetch(API_URL, {method: 'POST', body: JSON.stringify({fn, args: [CODE, ...args]}), credentials: 'omit', redirect: 'follow'}); }
+  catch (e) { throw new Error('אין חיבור לשרת. בדוק אינטרנט ונסה שוב.'); }
+  let j;
+  try { j = await r.json(); } catch (e) { throw new Error('השרת החזיר תשובה לא תקינה.'); }
+  if (!j.ok) throw new Error(j.error || 'שגיאה');
+  return j.data;
+}
+
+/* ---------- כניסה ---------- */
+
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  CODE = $('#codeIn').value.trim();
+  const b = $('#loginBtn'); b.disabled = true; $('#loginErr').hidden = true;
+  try {
+    D = await api('load');
+    try { if ($('#remember').checked) localStorage.setItem('pluga_code', CODE); } catch (e) {}
+    start();
+  } catch (err) {
+    $('#loginErr').textContent = err.message; $('#loginErr').hidden = false;
+  } finally { b.disabled = false; }
+});
+
+function logout() {
+  try { localStorage.removeItem('pluga_code'); } catch (e) {}
+  CODE = ''; D = null; location.hash = '';
+  $('#app').hidden = true; $('#login').hidden = false; $('#codeIn').value = '';
+}
+
+async function reload() {
+  try { D = await api('load'); render(); toast('עודכן'); } catch (e) { toast(e.message); }
+}
+
+function start() {
+  $('#login').hidden = true; $('#app').hidden = false;
+  render();
+}
+
+(async function init() {
+  if (!CODE && !DEMO) { $('#login').hidden = false; return; }
+  try { D = await api('load'); start(); }
+  catch (e) { $('#login').hidden = false; if (CODE) { $('#loginErr').textContent = e.message; $('#loginErr').hidden = false; } }
+})();
+
+/* ---------- ניתוב ---------- */
+
+function go(h) { if (location.hash === h || (h === '#' && !location.hash)) render(); else location.hash = h; }
+window.addEventListener('hashchange', () => { if (D) render(); });
+let qTimer;
+$('#q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => { if (D) render(); }, 200); });
+
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const [kind, ...rest] = h.split('/');
+  return {kind: kind || 'home', arg: rest.join('/')};
+}
+
+function render() {
+  const r = route(), q = norm($('#q').value);
+  $('#nav').innerHTML = [['#', 'צוותים', r.kind === 'home' || r.kind === 'team'], ['#all', 'כל הפלוגה', r.kind === 'all']]
+    .concat(TABLES.map(t => ['#tab/' + encodeURIComponent(t), t, r.kind === 'tab' && r.arg === t]))
+    .map(([h, t, on]) => `<a href="${h}" class="${on && !q ? 'on' : ''}">${esc(t)}</a>`).join('');
+  const v = $('#view');
+  if (q) v.innerHTML = searchView(q);
+  else if (r.kind === 'team') v.innerHTML = teamView(r.arg);
+  else if (r.kind === 'all') v.innerHTML = allView();
+  else if (r.kind === 'tab') v.innerHTML = tableView(r.arg);
+  else v.innerHTML = homeView();
+  bindView();
+}
+
+/* ---------- חישובים ---------- */
+
+const team = name => D.teams.find(t => t.name === name) || {name, color: '#888888'};
+const byTeam = name => D.soldiers.filter(s => s.team === name).sort((a, b) => !!a.mark - !!b.mark || a.name.localeCompare(b.name, 'he'));
+const has = (s, k) => s.items[k] && s.items[k].has;
+
+function dupes() {
+  const m = {};
+  D.soldiers.forEach(s => {
+    const w = digits(s.wserial);
+    if (w && /\d{3}/.test(w)) (m['w:' + w] = m['w:' + w] || []).push(s);
+    ITEMS.forEach(([k]) => {
+      const v = digits(s.items[k] && s.items[k].v);
+      if (v && /\d{3}/.test(v)) (m[k + ':' + v] = m[k + ':' + v] || []).push(s);
+    });
+  });
+  const out = new Map();
+  Object.entries(m).forEach(([key, list]) => {
+    if (list.length < 2) return;
+    const [k, v] = key.split(':');
+    list.forEach(s => {
+      const others = list.filter(o => o !== s).map(o => o.name).join(', ');
+      (out.get(s) || out.set(s, []).get(s)).push(`${k === 'w' ? 'צ׳ נשק' : LBL[k]} ${v} כפול עם ${others}`);
+    });
+  });
+  return out;
+}
+
+function issues(s, dup) {
+  const out = [];
+  if (s.mark) out.push(['bad', s.mark]);
+  (dup.get(s) || []).forEach(t => out.push(['bad', t]));
+  if (s.status && s.status !== 'תקין') out.push(['w', 'תקינות: ' + s.status]);
+  return out;
+}
+
+/* ---------- מסכים ---------- */
+
+function homeView() {
+  const dup = dupes(), S = D.soldiers;
+  const flagged = S.filter(s => issues(s, dup).length).length;
+  const signed = S.reduce((n, s) => n + ITEMS.filter(([k]) => has(s, k)).length, 0);
+  let h = '';
+  if (D.teamErr) h += `<div class="banner">${esc(D.teamErr)}</div>`;
+  h += `<div class="tiles">
+    <div class="tile"><div class="k">חיילים</div><div class="v">${S.length}</div></div>
+    <div class="tile"><div class="k">נשקים רשומים</div><div class="v">${S.filter(s => s.wserial).length}</div></div>
+    <div class="tile"><div class="k">פריטים חתומים</div><div class="v">${signed}</div></div>
+    <div class="tile ${flagged ? 'alert' : ''}"><div class="k">לברר</div><div class="v">${flagged}</div></div>
+  </div>`;
+  h += `<div class="row between"><h2>צוותים</h2><button class="small noprint" onclick="editTeam()">+ צוות חדש</button></div><div class="teams">`;
+  D.teams.forEach(t => {
+    const list = byTeam(t.name);
+    const f = list.filter(s => issues(s, dup).length).length;
+    h += `<button class="tcard" style="--tc:${esc(t.color)}" data-go="#team/${esc(encodeURIComponent(t.name))}">
+      <span class="row between"><span class="nm">${esc(t.name)}</span>${t.source ? '<span class="sync">מסונכרן עם אתר הצוות</span>' : ''}</span>
+      <span class="st"><span><b>${list.length}</b> חיילים</span><span><b>${list.filter(s => s.wserial).length}</b> נשקים</span>
+      <span><b>${list.reduce((n, s) => n + ITEMS.filter(([k]) => has(s, k)).length, 0)}</b> פריטים</span>
+      ${f ? `<span class="flag">${f} לברר</span>` : ''}</span>
+    </button>`;
+  });
+  h += `</div>`;
+  // פריט × צוות
+  h += `<div class="row between"><h2>מה חתום בפלוגה</h2><button class="small noprint" onclick="exportCsv()">הורדה לאקסל</button></div>
+  <div class="tablebox"><table><thead><tr><th>פריט</th>${D.teams.map(t => `<th><span class="sw" style="background:${esc(t.color)}"></span>${esc(t.name)}</th>`).join('')}<th>סה״כ</th></tr></thead><tbody>`;
+  const row = (label, fn) => {
+    const c = D.teams.map(t => byTeam(t.name).filter(fn).length);
+    return `<tr><td>${esc(label)}</td>${c.map(n => `<td class="num">${n || '·'}</td>`).join('')}<td class="num"><b>${c.reduce((a, b) => a + b, 0)}</b></td></tr>`;
+  };
+  h += row('נשק (צ׳ רשום)', s => !!s.wserial);
+  ORDER.forEach(k => { h += row(LBL[k], s => has(s, k)); });
+  h += `<tr class="tot"><td>חיילים</td>${D.teams.map(t => `<td class="num">${byTeam(t.name).length}</td>`).join('')}<td class="num">${S.length}</td></tr>`;
+  h += `</tbody></table></div>`;
+  if (D.sheetUrl) h += `<p class="muted noprint">הנתונים נשמרים ב<a href="${esc(D.sheetUrl)}" target="_blank" rel="noopener">גיליון של הפלוגה</a>. צוות סולומון נשמר בגיליון של אתר הצוות.</p>`;
+  return h;
+}
+
+function soldierCard(s, dup) {
+  const iss = issues(s, dup);
+  const chips = ORDER.filter(k => s.items[k]).map(k => {
+    const it = s.items[k];
+    return `<span class="chip ${it.note ? 'note' : ''} ${it.has ? '' : 'miss'}" title="${esc(it.note)}">${esc(LBL[k])}${it.v ? ` <span class="mono">${esc(it.v)}</span>` : ''}${it.note ? ' ⚑' : ''}</span>`;
+  }).join('');
+  const ex = String(s.extras || '').split(',').map(x => x.trim()).filter(Boolean).map(x => `<span class="chip ex">${esc(x)}</span>`).join('');
+  return `<button class="sc ${s.mark ? 'gone' : ''}" data-edit="${esc(s.id)}">
+    <span class="top"><span class="nm">${esc(s.name)}</span>${s.ma ? `<span class="ma">${esc(s.ma)}</span>` : ''}</span>
+    <span class="wpn">${s.wserial || s.wtype ? `נשק: ${esc(s.wtype)} <span class="mono">${esc(s.wserial)}</span>` : '<span class="muted">אין צ׳ נשק רשום</span>'}</span>
+    ${chips || ex ? `<span class="chips">${chips}${ex}</span>` : '<span class="muted">לא חתום על פריטים</span>'}
+    ${iss.length ? `<span class="chips">${iss.map(([c, t]) => `<span class="flag ${c === 'w' ? 'w' : ''}">${esc(t)}</span>`).join('')}</span>` : ''}
+    ${s.notes ? `<span class="nt">${esc(s.notes)}</span>` : ''}
+  </button>`;
+}
+
+function itemsTable(list, dup, showTeam) {
+  const cols = ORDER.filter(k => list.some(s => s.items[k]));
+  let h = `<div class="tablebox"><table><thead><tr>${showTeam ? '<th>צוות</th>' : ''}<th>שם</th><th>מ.א</th><th>נשק</th>${cols.map(k => `<th>${esc(LBL[k])}</th>`).join('')}<th>נוספים</th><th>הערות</th></tr></thead><tbody>`;
+  list.forEach(s => {
+    const iss = issues(s, dup);
+    h += `<tr class="click" data-edit="${esc(s.id)}">${showTeam ? `<td><span class="sw" style="background:${esc(team(s.team).color)}"></span>${esc(s.team)}</td>` : ''}
+      <td><b>${esc(s.name)}</b>${iss.length ? ' <span class="flag">!</span>' : ''}</td><td><span class="mono">${esc(s.ma)}</span></td>
+      <td>${esc(s.wtype)} <span class="mono">${esc(s.wserial)}</span></td>
+      ${cols.map(k => { const it = s.items[k]; return `<td class="c" title="${esc(it && it.note)}">${it ? (it.v ? `<span class="mono">${esc(it.v)}</span>` : it.has ? '✓' : '') + (it.note ? ' ⚑' : '') : ''}</td>`; }).join('')}
+      <td>${esc(s.extras)}</td><td>${esc([s.mark, s.notes].filter(Boolean).join(' · '))}</td></tr>`;
+  });
+  return h + `</tbody></table></div>`;
+}
+
+function viewToggle() {
+  return `<span class="seg noprint"><button class="${VIEWMODE === 'cards' ? 'on' : ''}" data-mode="cards">כרטיסים</button><button class="${VIEWMODE === 'table' ? 'on' : ''}" data-mode="table">טבלה</button></span>`;
+}
+
+function teamView(name) {
+  const t = D.teams.find(x => x.name === name);
+  if (!t) return `<div class="empty">הצוות לא נמצא. <a href="#">חזרה</a></div>`;
+  const list = byTeam(name), dup = dupes();
+  let h = `<div class="thead" style="--tc:${esc(t.color)}">
+    <div class="row between"><h2>צוות ${esc(t.name)}</h2>
+      <span class="row noprint">${viewToggle()}<button class="small" onclick="editTeam(${esc(JSON.stringify(t.name))})">עריכת צוות</button><button class="small primary" onclick="editSoldier(null, ${esc(JSON.stringify(t.name))})">+ חייל</button></span></div>
+    <span class="muted">${list.length} חיילים · ${list.filter(s => s.wserial).length} נשקים${t.source ? ' · <span class="sync">מסונכרן עם אתר הצוות: שינוי כאן מופיע גם שם</span>' : ''}</span>
+  </div>`;
+  if (!list.length) return h + `<div class="empty">אין עדיין חיילים בצוות.</div>`;
+  const counts = ORDER.map(k => [k, list.filter(s => has(s, k)).length]).filter(x => x[1]);
+  h += `<div class="chips">${counts.map(([k, n]) => `<span class="chip">${esc(LBL[k])} <b>${n}</b></span>`).join('')}</div>`;
+  h += VIEWMODE === 'table' ? itemsTable(list, dup) : `<div class="soldiers">${list.map(s => soldierCard(s, dup)).join('')}</div>`;
+  return h;
+}
+
+function allView() {
+  const dup = dupes();
+  const list = D.teams.flatMap(t => byTeam(t.name)).concat(D.soldiers.filter(s => !D.teams.some(t => t.name === s.team)));
+  return `<div class="row between"><h2>כל הפלוגה</h2><span class="row noprint"><button class="small" onclick="exportCsv()">הורדה לאקסל</button><button class="small" onclick="print()">הדפסה</button></span></div>` + itemsTable(list, dup, true);
+}
+
+function searchView(q) {
+  const ql = q.toLowerCase(), qd = digits(q);
+  const hit = v => { v = String(v || ''); return v.toLowerCase().includes(ql) || (qd.length >= 3 && digits(v).includes(qd)); };
+  const dup = dupes();
+  const S = D.soldiers.filter(s => hit(s.name) || hit(s.ma) || hit(s.wserial) || hit(s.extras) || hit(s.notes) || ITEMS.some(([k]) => s.items[k] && (hit(s.items[k].v) || hit(s.items[k].note))));
+  let h = `<h2>תוצאות עבור “${esc(q)}”</h2>`;
+  h += S.length ? `<div class="soldiers">${S.map(s => soldierCard(s, dup).replace('<span class="top">', `<span class="muted"><span class="sw" style="background:${esc(team(s.team).color)}"></span>צוות ${esc(s.team)}</span><span class="top">`)).join('')}</div>` : '<div class="empty">לא נמצאו חיילים.</div>';
+  TABLES.forEach(n => {
+    const tb = D.tables[n]; if (!tb) return;
+    const rows = tb.rows.filter(r => r.vals.some(hit));
+    if (rows.length) h += `<h3>${esc(n)}</h3>` + simpleTable(n, tb, rows);
+  });
+  return h;
+}
+
+function simpleTable(name, tb, rows) {
+  const ammo = name === AMMO;
+  let h = `<div class="tablebox"><table><thead><tr>${tb.head.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`;
+  rows.forEach(r => { h += `<tr class="click" data-row="${esc(r.id)}" data-tab="${esc(name)}">${tb.head.map((c, i) => `<td class="${ammo && i && i < tb.head.length - 1 ? 'num' : ''}">${esc(r.vals[i])}</td>`).join('')}</tr>`; });
+  if (ammo && rows.length) {
+    h += `<tr class="tot"><td>סה״כ</td>${tb.head.slice(1, -1).map((c, j) => {
+      const sum = rows.reduce((n, r) => n + (parseFloat(r.vals[j + 1]) || 0), 0);
+      return `<td class="num">${sum || ''}</td>`;
+    }).join('')}<td></td></tr>`;
+  }
+  return h + `</tbody></table></div>`;
+}
+
+function tableView(name) {
+  const tb = D.tables[name];
+  if (!tb || !tb.head.length) return `<div class="empty">אין נתונים בלשונית הזו.</div>`;
+  let h = `<div class="row between"><h2>${esc(name)}</h2><button class="small primary noprint" onclick="editRow(${esc(JSON.stringify(name))}, null)">+ שורה</button></div>`;
+  h += tb.rows.length ? simpleTable(name, tb, tb.rows) : '<div class="empty">אין שורות עדיין.</div>';
+  h += `<label>הערות<textarea id="tabNotes" rows="4">${esc(tb.notes)}</textarea></label>
+    <div class="noprint"><button class="small" onclick="saveNotes(${esc(JSON.stringify(name))}, this)">שמירת הערות</button></div>`;
+  return h;
+}
+
+function bindView() {
+  $('#view').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  $('#view').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editSoldier(b.dataset.edit));
+  $('#view').querySelectorAll('[data-row]').forEach(b => b.onclick = () => editRow(b.dataset.tab, b.dataset.row));
+  $('#view').querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    VIEWMODE = b.dataset.mode; try { localStorage.setItem('pluga_view', VIEWMODE); } catch (e) {} render();
+  });
+}
+
+/* ---------- דיאלוגים ---------- */
+
+function openDlg(html) { $('#dlgBody').innerHTML = html; const d = $('#dlg'); if (!d.open) d.showModal(); }
+function closeDlg() { $('#dlg').close(); }
+$('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) closeDlg(); });
+
+function armDelete(btn, fn) {
+  if (!btn.classList.contains('armed')) { btn.classList.add('armed'); btn.textContent = 'ללחוץ שוב למחיקה'; setTimeout(() => { btn.classList.remove('armed'); btn.textContent = 'מחיקה'; }, 4000); return; }
+  fn();
+}
+
+async function busy(btn, fn) {
+  btn.disabled = true; $('#dlgErr') && ($('#dlgErr').hidden = true);
+  try { await fn(); } catch (e) { if ($('#dlgErr')) { $('#dlgErr').textContent = e.message; $('#dlgErr').hidden = false; } else toast(e.message); }
+  finally { btn.disabled = false; }
+}
+
+function editSoldier(id, teamName) {
+  const s = id ? D.soldiers.find(x => x.id === id) : {id: '', team: teamName || (D.teams[0] || {}).name, name: '', ma: '', wtype: '', wserial: '', items: {}, extras: '', notes: '', mark: ''};
+  if (!s) return;
+  const dup = dupes(), dd = dup.get(s) || [];
+  let h = `<div class="hd"><h2>${id ? esc(s.name) : 'חייל חדש'}</h2><button class="small" onclick="closeDlg()">סגירה</button></div><div class="bd">`;
+  if (s.mark) h += `<div class="markbox"><span>${esc(s.mark)}</span><button type="button" class="small danger" onclick="this.parentNode.remove();document.getElementById('fMark').value=''">ניקוי סימון</button></div>`;
+  dd.forEach(t => { h += `<div class="markbox"><span>${esc(t)}</span></div>`; });
+  h += `<input type="hidden" id="fMark" value="${esc(s.mark)}">
+  <div class="grid">
+    <label>שם<input id="fName" value="${esc(s.name)}" required></label>
+    <label>צוות<select id="fTeam">${D.teams.map(t => `<option ${t.name === s.team ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
+    <label>מ.א<input id="fMa" class="mono" inputmode="numeric" value="${esc(s.ma)}"></label>
+    <label>סוג נשק<input id="fWtype" list="wtypes" value="${esc(s.wtype)}"></label>
+    <label>צ׳ נשק<input id="fWserial" class="mono" value="${esc(s.wserial)}"></label>
+  </div><datalist id="wtypes">${WTYPES.map(w => `<option>${esc(w)}</option>`).join('')}</datalist>`;
+  GROUPS.forEach(([g, keys]) => {
+    h += `<fieldset><legend>${esc(g)}</legend><div class="items">`;
+    keys.forEach(k => {
+      const it = s.items[k] || {};
+      h += `<div class="it ${it.has ? 'on' : ''}" data-k="${k}">
+        <label class="lb"><input type="checkbox" ${it.has ? 'checked' : ''} onchange="this.closest('.it').classList.toggle('on',this.checked)">${esc(LBL[k])}</label>
+        <input type="text" class="sv mono" placeholder="צ׳ (לא חובה)" value="${esc(it.v)}" oninput="if(this.value){const r=this.closest('.it');r.classList.add('on');r.querySelector('[type=checkbox]').checked=true}">
+        <input type="text" class="nv" placeholder="הערה" value="${esc(it.note)}">
+      </div>`;
+    });
+    h += `</div></fieldset>`;
+  });
+  h += `<label>פריטים נוספים (מופרדים בפסיק)<input id="fExtras" value="${esc(s.extras)}" placeholder="למשל: רחפן, יראור"></label>
+    <label>הערות<textarea id="fNotes">${esc(s.notes)}</textarea></label>
+    ${s.src === 'team' ? '<p class="muted">החייל הזה שמור באתר הצוות. מה שתשנה כאן יופיע גם שם.</p>' : ''}
+    ${s.updatedAt ? `<p class="muted">עודכן: ${esc(fmtDate(s.updatedAt))}</p>` : ''}
+    <p class="err" id="dlgErr" hidden></p></div>
+  <div class="ft"><button class="primary" id="saveS">שמירה</button>${id ? '<button class="danger" id="delS">מחיקה</button>' : ''}</div>`;
+  openDlg(h);
+  $('#saveS').onclick = () => busy($('#saveS'), async () => {
+    const rec = {id: s.id, src: s.src, team: $('#fTeam').value, name: norm($('#fName').value), ma: $('#fMa').value.trim(),
+      wtype: $('#fWtype').value.trim(), wserial: $('#fWserial').value.trim(), extras: $('#fExtras').value.trim(),
+      notes: $('#fNotes').value.trim(), mark: $('#fMark').value, items: {}};
+    if (!rec.name) throw new Error('חסר שם.');
+    document.querySelectorAll('#dlgBody .it').forEach(r => {
+      const hasIt = r.querySelector('[type=checkbox]').checked, v = r.querySelector('.sv').value.trim(), note = r.querySelector('.nv').value.trim();
+      if (hasIt || note) rec.items[r.dataset.k] = {has: hasIt, v: hasIt ? v : '', note};
+    });
+    const res = await api('saveSoldier', rec);
+    D.soldiers = D.soldiers.filter(x => x.id !== s.id);
+    rec.id = res.id; rec.src = /^T:/.test(res.id) ? 'team' : ''; rec.updatedAt = new Date().toISOString(); rec.status = s.status;
+    D.soldiers.push(rec);
+    closeDlg(); render(); toast('נשמר');
+  });
+  if (id) $('#delS').onclick = () => armDelete($('#delS'), () => busy($('#delS'), async () => {
+    await api('deleteSoldier', s.id);
+    D.soldiers = D.soldiers.filter(x => x.id !== s.id);
+    closeDlg(); render(); toast('נמחק');
+  }));
+}
+
+function fmtDate(iso) { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString('he-IL', {dateStyle: 'short', timeStyle: 'short'}); }
+
+function editTeam(name) {
+  const t = name ? team(name) : {name: '', color: '#6F8443'};
+  openDlg(`<div class="hd"><h2>${name ? 'עריכת צוות' : 'צוות חדש'}</h2><button class="small" onclick="closeDlg()">סגירה</button></div>
+  <div class="bd"><div class="grid"><label>שם הצוות<input id="tName" value="${esc(t.name)}"></label><label>צבע<input id="tColor" type="color" value="${esc(t.color)}"></label></div>
+  ${t.source ? '<p class="muted">הצוות הזה מסונכרן עם אתר הצוות.</p>' : ''}<p class="err" id="dlgErr" hidden></p></div>
+  <div class="ft"><button class="primary" id="saveT">שמירה</button></div>`);
+  $('#saveT').onclick = () => busy($('#saveT'), async () => {
+    const nt = {name: norm($('#tName').value), color: $('#tColor').value};
+    if (!nt.name) throw new Error('חסר שם.');
+    await api('saveTeam', name || '', nt);
+    if (name) {
+      const old = D.teams.find(x => x.name === name);
+      D.soldiers.forEach(s => { if (s.team === name) s.team = nt.name; });
+      Object.assign(old, nt);
+      if (location.hash.startsWith('#team/')) location.hash = '#team/' + encodeURIComponent(nt.name);
+    } else D.teams.push({...nt, source: ''});
+    closeDlg(); render(); toast('נשמר');
+  });
+}
+
+function editRow(name, id) {
+  const tb = D.tables[name], r = id ? tb.rows.find(x => x.id === id) : {id: '', vals: []};
+  const ammo = name === AMMO;
+  openDlg(`<div class="hd"><h2>${esc(name)}</h2><button class="small" onclick="closeDlg()">סגירה</button></div>
+  <div class="bd"><div class="grid">${tb.head.map((c, i) => `<label>${esc(c)}<input data-i="${i}" value="${esc(r.vals[i])}" ${ammo && i && i < tb.head.length - 1 ? 'inputmode="numeric"' : ''}></label>`).join('')}</div><p class="err" id="dlgErr" hidden></p></div>
+  <div class="ft"><button class="primary" id="saveR">שמירה</button>${id ? '<button class="danger" id="delR">מחיקה</button>' : ''}</div>`);
+  $('#saveR').onclick = () => busy($('#saveR'), async () => {
+    const vals = [...document.querySelectorAll('#dlgBody [data-i]')].map(x => x.value.trim());
+    const res = await api('tableSave', name, r.id, vals);
+    if (r.id) r.vals = vals; else tb.rows.push({id: res.id, vals});
+    closeDlg(); render(); toast('נשמר');
+  });
+  if (id) $('#delR').onclick = () => armDelete($('#delR'), () => busy($('#delR'), async () => {
+    await api('tableDelete', name, id);
+    tb.rows = tb.rows.filter(x => x.id !== id);
+    closeDlg(); render(); toast('נמחק');
+  }));
+}
+
+async function saveNotes(name, btn) {
+  btn.disabled = true;
+  try { const t = $('#tabNotes').value; await api('tableNotes', name, t); D.tables[name].notes = t; toast('נשמר'); }
+  catch (e) { toast(e.message); } finally { btn.disabled = false; }
+}
+
+/* ---------- ייצוא ---------- */
+
+function exportCsv() {
+  const head = ['צוות', 'שם', 'מ.א', 'סוג נשק', 'צ׳ נשק'].concat(ORDER.map(k => LBL[k]), ['פריטים נוספים', 'הערות', 'סימון']);
+  const cell = it => it ? [(it.has ? (it.v || 'יש') : ''), it.note].filter(Boolean).join(' | ') : '';
+  const rows = D.teams.flatMap(t => byTeam(t.name)).map(s => [s.team, s.name, s.ma, s.wtype, s.wserial].concat(ORDER.map(k => cell(s.items[k])), [s.extras, s.notes, s.mark]));
+  const q = v => { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const csv = '\ufeff' + [head].concat(rows).map(r => r.map(q).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+  a.download = 'צלם-פלוגה-' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- מצב הדגמה (בלי שרת, נתונים מומצאים) ---------- */
+
+let DEMO_DB = null;
+function demoApi(fn, args) {
+  if (!DEMO_DB) {
+    const it = (v, note) => ({has: true, v: v || '', note: note || ''});
+    DEMO_DB = {
+      teams: [{name: 'אלפא', color: '#FFFF00', source: 'אתר הצוות'}, {name: 'בראבו', color: '#EA9999', source: ''}, {name: 'מפלג', color: '#00FF00', source: ''}],
+      soldiers: [
+        {id: 'T:1', team: 'אלפא', name: 'חייל ראשון', ma: '1234567', wtype: 'M4', wserial: '900001', items: {m5: it('11111'), shm: it('2222')}, extras: 'רחפן', notes: '', mark: '', src: 'team', status: 'תקין'},
+        {id: 'T:2', team: 'אלפא', name: 'חייל שני', ma: '1234568', wtype: '', wserial: '900002', items: {mt: it('3333'), r710: it('44444')}, extras: '', notes: '', mark: '', src: 'team', status: 'חסר משהו'},
+        {id: 'a', team: 'בראבו', name: 'חייל שלישי', ma: '7654321', wtype: 'נגב', wserial: '900001', items: {m5: it(), olr: it('102300', 'סומן בתכלת בקובץ'), shm: {has: false, v: '', note: 'סומן באדום בקובץ'}}, extras: '', notes: 'אצל המפקד', mark: '', src: ''},
+        {id: 'b', team: 'בראבו', name: 'חייל רביעי', ma: '7654322', wtype: '', wserial: '900004', items: {amral: it('אקילה 9999'), mpr: it('0091')}, extras: '', notes: '', mark: 'השורה מסומנת באדום בקובץ (לברר)', src: ''},
+        {id: 'c', team: 'מפלג', name: 'חייל חמישי', ma: '', wtype: '', wserial: '', items: {}, extras: '', notes: '', mark: '', src: ''}
+      ],
+      tables: {
+        'רחפנים': {head: ['שם החתום', 'צוות', 'סוג הרחפן', 'צ׳ רחפן'], rows: [{id: 'r1', vals: ['חייל ראשון', 'אלפא', 'מיני 4', '1234']}], notes: ''},
+        'פערי נשקייה': {head: ['צוות', 'שם', 'אמצעי', 'תיאור', 'סטטוס'], rows: [], notes: ''},
+        'פערי תחמושת': {head: ['צוות', 'לבנה', 'ירוקה', 'הערות'], rows: [{id: 'm1', vals: ['אלפא', '1', '5', '']}, {id: 'm2', vals: ['בראבו', '2', '', '']}], notes: 'הערה לדוגמה'},
+        'רכב': {head: ['מספר רכב', 'פער', 'סטטוס'], rows: [], notes: ''},
+        'קשר': {head: ['צוות', 'שם', 'אמצעי', 'תיאור', 'סטטוס', 'תאריך'], rows: [], notes: ''}
+      },
+      teamErr: '', sheetUrl: ''
+    };
+  }
+  const db = DEMO_DB;
+  return new Promise(res => setTimeout(() => {
+    if (fn === 'load') res(JSON.parse(JSON.stringify(db)));
+    else if (fn === 'saveSoldier') res({id: args[0].id || 'n' + Date.now()});
+    else if (fn === 'tableSave') res({id: args[1] || 'n' + Date.now()});
+    else res(true);
+  }, 150));
+}
+</script>
+</body>
+</html>
