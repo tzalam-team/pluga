@@ -510,12 +510,19 @@ function editSoldier(id, teamName) {
       wtype: $('#fWtype').value.trim(), wserial: $('#fWserial').value.trim(), extras: $('#fExtras').value.trim(),
       notes: $('#fNotes').value.trim(), mark: $('#fMark').value, items: {}};
     if (!rec.name) throw new Error('חסר שם.');
+    let asNew = false;
+    if (s.id && rec.name !== norm(s.name)) {
+      // הגנה: שם אחר לא דורס את החייל שנפתח בלי לשאול
+      if (confirm('הפרטים שייכים ל' + s.name + ', אבל השם עכשיו ' + rec.name + '.\n\nאישור = זה חייל אחר: לשמור את ' + rec.name + ' בנפרד (' + s.name + ' לא ישתנה).\nביטול = לבחור אפשרות אחרת.')) asNew = true;
+      else if (!confirm('לשנות את השם של ' + s.name + ' ל' + rec.name + '? (תיקון שם של אותו חייל)')) return;
+    }
+    if (asNew) { rec.id = ''; rec.src = ''; }
     document.querySelectorAll('#dlgBody .it').forEach(r => {
       const hasIt = r.querySelector('[type=checkbox]').checked, v = r.querySelector('.sv').value.trim(), note = r.querySelector('.nv').value.trim();
       if (hasIt || note) rec.items[r.dataset.k] = {has: hasIt, v: hasIt ? v : '', note};
     });
     const res = await api('saveSoldier', rec);
-    D.soldiers = D.soldiers.filter(x => x.id !== s.id);
+    if (!asNew) D.soldiers = D.soldiers.filter(x => x.id !== s.id);
     rec.id = res.id; rec.src = /^T:/.test(res.id) ? 'team' : ''; rec.updatedAt = new Date().toISOString(); rec.status = s.status;
     D.soldiers.push(rec);
     closeDlg(); render(); toast('נשמר');
@@ -590,7 +597,7 @@ function exportCsv() {
 
 /* ---------- מצב הדגמה (בלי שרת, נתונים מומצאים) ---------- */
 
-let DEMO_DB = null;
+var DEMO_DB = null;
 function demoApi(fn, args) {
   if (!DEMO_DB) {
     const it = (v, note) => ({has: true, v: v || '', note: note || ''});
