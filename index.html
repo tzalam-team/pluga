@@ -233,12 +233,13 @@ function logout() {
 }
 
 async function reload() {
-  try { D = await api('load'); render(); toast('עודכן'); } catch (e) { toast(e.message); }
+  try { D = await api('load'); G = null; render(); toast('עודכן'); } catch (e) { toast(e.message); }
 }
 
 function start() {
   $('#login').hidden = true; $('#app').hidden = false;
   render();
+  if (G_PENDING) gdudStore();
 }
 
 (async function init() {
@@ -264,12 +265,14 @@ function render() {
   const r = route(), q = norm($('#q').value);
   $('#nav').innerHTML = [['#', 'צוותים', r.kind === 'home' || r.kind === 'team'], ['#all', 'כל הפלוגה', r.kind === 'all']]
     .concat(TABLES.map(t => ['#tab/' + encodeURIComponent(t), t, r.kind === 'tab' && r.arg === t]))
+    .concat([['#gdud', 'השוואה לגדוד', r.kind === 'gdud']])
     .map(([h, t, on]) => `<a href="${h}" class="${on && !q ? 'on' : ''}">${esc(t)}</a>`).join('');
   const v = $('#view');
   if (q) v.innerHTML = searchView(q);
   else if (r.kind === 'team') v.innerHTML = teamView(r.arg);
   else if (r.kind === 'all') v.innerHTML = allView();
   else if (r.kind === 'tab') v.innerHTML = tableView(r.arg);
+  else if (r.kind === 'gdud') v.innerHTML = gdudView();
   else v.innerHTML = homeView();
   bindView();
 }
@@ -449,6 +452,10 @@ function bindView() {
   $('#view').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   $('#view').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editSoldier(b.dataset.edit));
   $('#view').querySelectorAll('[data-row]').forEach(b => b.onclick = () => editRow(b.dataset.tab, b.dataset.row));
+  $('#view').querySelectorAll('[data-gkey]').forEach(b => b.onchange = () => gdudSet(b.dataset.gkey, b.dataset.gdesc));
+  $('#view').querySelectorAll('[data-gnote]').forEach(b => b.onchange = () => {
+    const sel = $('#view').querySelector(`select[data-gkey="${CSS.escape(b.dataset.gnote)}"]`); gdudSet(sel.dataset.gkey, sel.dataset.gdesc);
+  });
   $('#view').querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
     VIEWMODE = b.dataset.mode; try { localStorage.setItem('pluga_view', VIEWMODE); } catch (e) {} render();
   });
@@ -595,6 +602,208 @@ function exportCsv() {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+/* ---------- השוואה לגדוד ---------- */
+// הסמ״פ נכנס לאתר הגדוד עם הג׳ימייל שלו ולוחץ על הסימנייה "שלח לפלוגה".
+// הסימנייה אוספת את מה שכתוב בעמוד, פותחת את האתר הזה ושולחת לו את הנתונים (postMessage).
+const GDUD_ORIGIN = 'https://gadsar-5.netlify.app';
+const SELF_URL = 'https://tzalam-team.github.io/pluga/';
+const G_STATUSES = ['לבדוק', 'טעות בגדוד', 'טעות בפלוגה', 'תוקן', 'לא פער'];
+const G_DONE = ['תוקן', 'לא פער'];
+let G = null, G_PENDING = null, G_LAST = '';
+
+function bookmarklet() {
+  const f = function () {
+    var O = '__SELF__', OR = O.replace(/^(https:\/\/[^\/]+).*$/, '$1');
+    var cells = function (tr) { return [].map.call(tr.querySelectorAll('th,td'), function (c) { return (c.innerText || '').trim(); }); };
+    var tables = [].map.call(document.querySelectorAll('table'), function (t) {
+      return { rows: [].map.call(t.querySelectorAll('tr'), cells).filter(function (r) { return r.length; }) };
+    });
+    var cap = { type: 'gdud-capture', id: Date.now() + '-' + Math.random(), url: location.href, title: document.title, tables: tables, text: (document.body.innerText || '').slice(0, 400000) };
+    var w = window.open(O + '#gdud', 'pluga');
+    if (!w) { alert('הדפדפן חסם את החלון. אפשר חלונות קופצים לאתר הזה ונסה שוב.'); return; }
+    var n = 0, iv = setInterval(function () { try { w.postMessage(cap, OR); } catch (e) {} if (++n > 120) clearInterval(iv); }, 500);
+    window.addEventListener('message', function (e) { if (e.origin === OR && e.data === 'gdud-ack') clearInterval(iv); });
+  };
+  return 'javascript:' + encodeURIComponent('(' + f.toString().replace('__SELF__', SELF_URL).replace(/\s*\n\s*/g, ' ') + ')()');
+}
+
+window.addEventListener('message', e => {
+  if (e.origin !== GDUD_ORIGIN || !e.data || e.data.type !== 'gdud-capture') return;
+  try { e.source.postMessage('gdud-ack', e.origin); } catch (x) {}
+  if (e.data.id === G_LAST) return;   // כבר קיבלנו את המשלוח הזה
+  G_LAST = e.data.id;
+  G_PENDING = Object.assign({}, e.data, {at: new Date().toISOString()});
+  if (D) gdudStore(); else toast('הכנס את הקוד, והנתונים מהגדוד יישמרו.');
+});
+
+async function gdudStore() {
+  const cap = G_PENDING; if (!cap) return;
+  if (location.hash !== '#gdud') location.hash = '#gdud';
+  toast('שומר את הנתונים מהגדוד…');
+  try { G = await api('gdudSave', cap); toast('הנתונים מהגדוד נקלטו'); }
+  catch (err) { toast('השמירה נכשלה: ' + err.message); G = {cap, status: (G && G.status) || {}}; }
+  G_PENDING = null;
+  if (route().kind === 'gdud') render();
+}
+
+async function gdudLoad() {
+  try { G = await api('gdudGet'); } catch (err) { G = {cap: null, status: {}, err: err.message}; }
+  if (route().kind === 'gdud') render();
+}
+
+// ---- פענוח: מה כתוב בגדוד ----
+const heb = s => String(s || '').replace(/['"״׳`]/g, '').replace(/וו/g, 'ו').replace(/יי/g, 'י').trim();
+const isPhone = n => /^5\d{8}$/.test(n);
+function numTokens(s) {
+  return (String(s || '').match(/\d[\d\-\/]*\d|\d/g) || [])
+    .filter(t => !/[\/]/.test(t) && !/^\d{1,2}-\d{1,2}(-\d{2,4})?$/.test(t))   // בלי תאריכים
+    .map(t => digits(t.replace(/-/g, ''))).filter(t => t.length >= 4 && !isPhone(t));
+}
+function gRecords(cap) {
+  const recs = [];
+  (cap.tables || []).forEach((t, ti) => {
+    const rows = t.rows || [];
+    let head = null;
+    rows.forEach((r, ri) => {
+      const txt = r.join(' ');
+      if (!head && ri === 0 && !numTokens(txt).length) { head = r; return; }
+      if (/[א-ת]/.test(txt) && numTokens(txt).length) recs.push({src: 'טבלה ' + (ti + 1), head, cells: r, text: txt});
+    });
+  });
+  if (!recs.length) String(cap.text || '').split(/\n+/).forEach(l => {
+    if (/[א-ת]/.test(l) && numTokens(l).length) recs.push({src: 'טקסט', head: null, cells: [l.trim()], text: l.trim()});
+  });
+  recs.forEach(r => { r.nums = new Set(numTokens(r.text)); r.h = ' ' + heb(r.text) + ' '; });
+  return recs;
+}
+function serialsOf(s) {
+  const out = [];
+  const w = digits(s.wserial); if (w.length >= 4) out.push([w, 'צ׳ נשק']);
+  ITEMS.forEach(([k, l]) => { const it = s.items[k]; numTokens(it && it.v).forEach(n => out.push([n, l])); });
+  return out;
+}
+const close1 = (a, b) => {   // ספרה אחת שונה, או שתי ספרות סמוכות שהתהפכו
+  if (a.length === b.length) {
+    const d = [...a].map((c, i) => c !== b[i] ? i : -1).filter(i => i >= 0);
+    return d.length === 1 || (d.length === 2 && d[1] === d[0] + 1 && a[d[0]] === b[d[1]] && a[d[1]] === b[d[0]]);
+  }
+  const [x, y] = a.length < b.length ? [a, b] : [b, a];
+  if (y.length - x.length !== 1) return false;
+  for (let i = 0; i < y.length; i++) if (y.slice(0, i) + y.slice(i + 1) === x) return true;
+  return false;
+};
+
+function gCompare(cap) {
+  const recs = gRecords(cap);
+  const allNums = new Map();   // מספר → רשומות בגדוד
+  recs.forEach(r => r.nums.forEach(n => (allNums.get(n) || allNums.set(n, []).get(n)).push(r)));
+  const owner = new Map();     // מספר → חיילים אצלנו
+  D.soldiers.forEach(s => serialsOf(s).forEach(([n, l]) => (owner.get(n) || owner.set(n, []).get(n)).push([s, l])));
+  // התאמת חייל לרשומה: מ.א, אחר כך צ׳ נשק, אחר כך שם (שם שנכתב אחרת אינו פער)
+  const match = new Map(), used = new Set();
+  const take = (s, r) => { if (r && !used.has(r) && !match.has(s)) { match.set(s, r); used.add(r); } };
+  D.soldiers.forEach(s => { const m = digits(s.ma); if (m.length >= 5) take(s, (allNums.get(m) || []).find(r => !used.has(r))); });
+  D.soldiers.forEach(s => { const w = digits(s.wserial); if (w.length >= 5) take(s, (allNums.get(w) || []).find(r => !used.has(r))); });
+  D.soldiers.forEach(s => {
+    if (match.has(s)) return;
+    const parts = heb(s.name).split(' ').filter(p => p.length > 1);
+    if (parts.length < 2) return;
+    const last = parts[parts.length - 1], first = parts[0];
+    const cand = recs.filter(r => !used.has(r) && r.h.includes(' ' + last + ' ') && (r.h.includes(' ' + first + ' ') || r.h.includes(' ' + first.slice(0, 2))));
+    if (cand.length === 1) take(s, cand[0]);
+  });
+  const seen = [...owner.keys()].filter(n => allNums.has(n)).length;
+  const hasGear = seen >= 3;
+  const gaps = [];
+  const nm = s => `${s.name} (${s.team})`;
+  // חיילים אצלנו שלא נמצאו בגדוד — רק בצוותים שהעמוד בגדוד כולל
+  const teamsSeen = new Set([...match.keys()].map(s => s.team));
+  D.soldiers.forEach(s => {
+    if (match.has(s) || !teamsSeen.has(s.team)) return;
+    gaps.push({key: 'p:' + s.id, kind: 'רק אצלנו', who: nm(s), text: 'רשום בפלוגה ולא נמצא בעמוד של הגדוד.',
+      hint: s.ma ? '' : 'אין לו מ.א אצלנו — אולי הוא בגדוד בשם אחר. כדאי להוסיף מ.א.'});
+  });
+  // רשומות בגדוד שלא שייכות לאף חייל אצלנו
+  recs.forEach(r => {
+    if (used.has(r)) return;
+    const mine = [...r.nums].map(n => owner.get(n)).filter(Boolean).flat();
+    const hint = mine.length ? 'מספר מהשורה הזו רשום אצלנו על ' + [...new Set(mine.map(([s, l]) => `${s.name} (${l})`))].join(', ') : '';
+    gaps.push({key: 'g:' + [...r.nums].sort().join('-').slice(0, 80), kind: 'רק בגדוד', who: r.cells.filter(Boolean).slice(0, 3).join(' · '), text: 'רשום בגדוד: ' + r.text.slice(0, 200), hint});
+  });
+  // הבדלים במספרים אצל חייל שנמצא בשני הצדדים
+  if (hasGear) match.forEach((r, s) => {
+    const mineList = serialsOf(s), mineSet = new Set(mineList.map(x => x[0]));
+    const theirs = [...r.nums].filter(n => n !== digits(s.ma) && !mineSet.has(n));
+    mineList.forEach(([n, l]) => {
+      if (r.nums.has(n)) return;
+      const near = theirs.find(t => close1(t, n));
+      const elsewhere = (allNums.get(n) || []).filter(x => x !== r);
+      let hint = near ? `בגדוד כתוב ${near} — כנראה טעות הקלדה באחד הצדדים.`
+        : elsewhere.length ? `בגדוד המספר הזה מופיע בשורה אחרת: ${elsewhere[0].cells.filter(Boolean).slice(0, 3).join(' · ')}`
+        : 'המספר לא מופיע בכלל בעמוד של הגדוד.';
+      gaps.push({key: `d:${s.id}:${n}`, kind: 'מספר שונה', who: nm(s), text: `אצלנו: ${l} ${n}`, hint});
+    });
+    theirs.forEach(t => {
+      if (mineList.some(([n]) => close1(t, n))) return;   // כבר דווח למעלה
+      const o = owner.get(t);
+      const hint = o ? `אצלנו המספר הזה רשום על ${o.map(([x, l]) => `${x.name} (${l})`).join(', ')}` : 'אצלנו המספר הזה לא רשום על אף אחד.';
+      gaps.push({key: `t:${s.id}:${t}`, kind: 'מספר שונה', who: nm(s), text: `בגדוד רשום עליו: ${t}`, hint});
+    });
+  });
+  return {recs, match, gaps, hasGear};
+}
+
+function gdudView() {
+  if (!G) { gdudLoad(); return '<div class="empty">טוען…</div>'; }
+  let h = `<h2>השוואה לגדוד</h2>`;
+  h += `<details class="noprint" ${G.cap ? '' : 'open'}><summary><b>איך שולחים נתונים מהגדוד</b></summary>
+    <ol>
+      <li>במחשב: גרור את הכפתור הזה לסרגל הסימניות של הדפדפן — <a class="btn primary" href="${esc(bookmarklet())}" onclick="event.preventDefault(); toast('צריך לגרור אותו לסרגל הסימניות, לא ללחוץ כאן')">📥 שלח לפלוגה</a></li>
+      <li>בטלפון: <button class="small" onclick="gdudCopy(this)">העתק את קוד הסימנייה</button>, שמור סימנייה כלשהי, ערוך אותה והדבק את הקוד במקום הכתובת. קרא לה "שלח לפלוגה".</li>
+      <li>היכנס לאתר הגדוד עם הג׳ימייל שלך ופתח את העמוד עם הרשימה.</li>
+      <li>לחץ על הסימנייה "שלח לפלוגה" (בטלפון: כתוב "שלח לפלוגה" בשורת הכתובת ובחר בה). האתר הזה ייפתח ויעדכן את ההשוואה.</li>
+    </ol>
+    <p class="muted">כל פעם שמשהו משתנה בגדוד — לוחצים שוב, וההשוואה מתעדכנת.</p></details>`;
+  if (G.err) h += `<p class="err">${esc(G.err)}</p>`;
+  if (!G.cap) return h + '<div class="empty">עוד לא נשלחו נתונים מהגדוד.</div>';
+  const c = gCompare(G.cap);
+  h += `<p class="muted">נקלט ${esc(fmtDate(G.cap.at))} · ${c.recs.length} שורות בעמוד של הגדוד · ${c.match.size} חיילים הותאמו</p>`;
+  if (!c.hasGear) h += `<div class="banner">בעמוד שנשלח מהגדוד כמעט אין מספרי נשק או ציוד שמוכרים לנו, אז השוויתי רק מי רשום. אם יש באתר הגדוד עמוד של צל״ם — פתח אותו ולחץ שוב על הסימנייה.</div>`;
+  const open = c.gaps.filter(g => !G_DONE.includes((G.status[g.key] || {}).status));
+  const done = c.gaps.filter(g => G_DONE.includes((G.status[g.key] || {}).status));
+  h += `<div class="tiles"><div class="tile ${open.length ? 'alert' : ''}"><div class="k">פערים פתוחים</div><div class="v">${open.length}</div></div>
+    <div class="tile"><div class="k">טופלו / לא פער</div><div class="v">${done.length}</div></div></div>`;
+  const tbl = list => {
+    if (!list.length) return '<div class="empty">אין.</div>';
+    let t = `<div class="tablebox"><table><thead><tr><th>סוג</th><th>חייל</th><th>הפער</th><th>בירור</th><th>סטטוס</th><th>הערה</th></tr></thead><tbody>`;
+    list.forEach(g => {
+      const st = G.status[g.key] || {};
+      t += `<tr><td>${esc(g.kind)}</td><td>${esc(g.who)}</td><td>${esc(g.text)}</td><td class="muted">${esc(g.hint)}</td>
+        <td><select data-gkey="${esc(g.key)}" data-gdesc="${esc(g.who + ' — ' + g.text)}">${G_STATUSES.map(x => `<option ${x === (st.status || 'לבדוק') ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></td>
+        <td><input type="text" data-gnote="${esc(g.key)}" value="${esc(st.note || '')}" placeholder="הערה"></td></tr>`;
+    });
+    return t + '</tbody></table></div>';
+  };
+  h += '<h3>פערים פתוחים</h3>' + tbl(open);
+  if (done.length) h += `<details><summary>טופלו / לא פער (${done.length})</summary>${tbl(done)}</details>`;
+  h += `<details><summary>מה נקלט מהגדוד</summary><p class="muted">${esc(G.cap.title || '')} — ${esc(G.cap.url || '')}</p>
+    <div class="tablebox"><table><tbody>${c.recs.slice(0, 500).map(r => `<tr>${r.cells.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  return h;
+}
+
+async function gdudSet(key, desc) {
+  const sel = document.querySelector(`select[data-gkey="${CSS.escape(key)}"]`);
+  const inp = document.querySelector(`input[data-gnote="${CSS.escape(key)}"]`);
+  const status = sel.value, note = inp.value.trim();
+  try { await api('gdudStatus', key, desc, status, note); G.status[key] = {status, note}; toast('נשמר'); render(); }
+  catch (err) { toast(err.message); }
+}
+
+function gdudCopy(btn) {
+  const t = bookmarklet();
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('הועתק'), () => prompt('העתק את הקוד:', t));
+}
+
 /* ---------- מצב הדגמה (בלי שרת, נתונים מומצאים) ---------- */
 
 var DEMO_DB = null;
@@ -625,6 +834,8 @@ function demoApi(fn, args) {
     if (fn === 'load') res(JSON.parse(JSON.stringify(db)));
     else if (fn === 'saveSoldier') res({id: args[0].id || 'n' + Date.now()});
     else if (fn === 'tableSave') res({id: args[1] || 'n' + Date.now()});
+    else if (fn === 'gdudGet') res(db.gdud || (db.gdud = {cap: null, status: {}}));
+    else if (fn === 'gdudSave') res(db.gdud = {cap: JSON.parse(JSON.stringify(args[0])), status: (db.gdud || {}).status || {}});
     else res(true);
   }, 150));
 }

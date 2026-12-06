@@ -33,7 +33,8 @@ const TEAM_EXTRA = ['מ.א', 'עידו', 'מפרו', 'סימון'];
 /* ---------- API ---------- */
 
 const API_ = { load: load, saveSoldier: saveSoldier, deleteSoldier: deleteSoldier, saveTeam: saveTeam,
-  tableSave: tableSave, tableDelete: tableDelete, tableNotes: tableNotes };
+  tableSave: tableSave, tableDelete: tableDelete, tableNotes: tableNotes,
+  gdudSave: gdudSave, gdudGet: gdudGet, gdudStatus: gdudStatus };
 
 function doPost(e) {
   let out;
@@ -330,6 +331,57 @@ function tableNotes(name, text) {
     const x = values_(sh, 1).find(x => String(x.v[0]) === name);
     const at = x ? x.row : sh.getLastRow() + 1;
     sh.getRange(at, 1, 1, 2).setNumberFormat('@').setValues([[name, String(text || '').replace(/^[=+\-@]/, "'$&").slice(0, 5000)]]);
+    return true;
+  });
+}
+
+/* ---------- השוואה לגדוד ---------- */
+// הסמ״פ לוחץ על הסימנייה באתר הגדוד; הדף שלנו מקבל את מה שהיה כתוב שם ושומר כאן.
+const G_TAB = 'גדוד - קליטה', GS_TAB = 'פערי גדוד';
+const G_HEAD = ['נקלט', 'כתובת', 'נתונים'];
+const GS_HEAD = ['מפתח', 'פער', 'סטטוס', 'הערה', 'עודכן'];
+const G_CHUNK = 45000, G_KEEP = 5;
+
+function gdudSave(cap) {
+  if (!cap || typeof cap !== 'object') throw new Error('אין נתונים.');
+  const json = JSON.stringify({ url: String(cap.url || '').slice(0, 500), title: String(cap.title || '').slice(0, 300),
+    tables: Array.isArray(cap.tables) ? cap.tables : [], text: String(cap.text || '').slice(0, 400000) });
+  if (json.length > 1500000) throw new Error('הדף בגדוד גדול מדי.');
+  const parts = [];
+  for (let i = 0; i < json.length; i += G_CHUNK) parts.push("'" + json.slice(i, i + G_CHUNK));
+  return withLock_(() => {
+    const sh = tab_(G_TAB, G_HEAD);
+    sh.insertRowAfter(1);
+    sh.getRange(2, 1, 1, 2 + parts.length).setValues([[new Date(), clean_(cap.url)].concat(parts)]);
+    const extra = sh.getLastRow() - 1 - G_KEEP;
+    if (extra > 0) sh.deleteRows(2 + G_KEEP, extra);
+    return gdudGet();
+  });
+}
+
+function gdudGet() {
+  const sh = ss_().getSheetByName(G_TAB);
+  let cap = null;
+  if (sh && sh.getLastRow() >= 2) {
+    const v = sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0];
+    try { cap = JSON.parse(v.slice(2).map(String).join('')); cap.at = date_(v[0]); } catch (e) { cap = null; }
+  }
+  const st = {};
+  values_(tab_(GS_TAB, GS_HEAD), GS_HEAD.length).forEach(x => {
+    if (x.v[0]) st[String(x.v[0])] = { status: String(x.v[2] || ''), note: String(x.v[3] || '') };
+  });
+  return { cap: cap, status: st };
+}
+
+function gdudStatus(key, desc, status, note) {
+  key = String(key || '').trim();
+  if (!key) throw new Error('חסר מפתח.');
+  return withLock_(() => {
+    const sh = tab_(GS_TAB, GS_HEAD);
+    const row = [clean_(key), clean_(desc), clean_(status), clean_(note), new Date()];
+    const hit = values_(sh, 1).find(x => String(x.v[0]) === key);
+    if (hit) sh.getRange(hit.row, 1, 1, row.length).setValues([row]);
+    else sh.appendRow(row);
     return true;
   });
 }
