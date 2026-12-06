@@ -671,7 +671,7 @@ function gRecords(cap) {
     });
   });
   if (!recs.length) String(cap.text || '').split(/\n+/).forEach(l => {
-    if (/[א-ת]/.test(l) && numTokens(l).length) recs.push({src: 'טקסט', head: null, cells: [l.trim()], text: l.trim()});
+    if (/[א-ת]/.test(l) && numTokens(l).length) recs.push({src: 'טקסט', head: null, cells: l.split('\t').map(x => x.trim()), text: l.replace(/\t/g, ' ').trim()});
   });
   recs.forEach(r => { r.nums = new Set(numTokens(r.text)); r.h = ' ' + heb(r.text) + ' '; });
   return recs;
@@ -756,14 +756,16 @@ function gCompare(cap) {
 function gdudView() {
   if (!G) { gdudLoad(); return '<div class="empty">טוען…</div>'; }
   let h = `<h2>השוואה לגדוד</h2>`;
-  h += `<details class="noprint" ${G.cap ? '' : 'open'}><summary><b>איך שולחים נתונים מהגדוד</b></summary>
+  h += `<div class="banner noprint"><b>איך מעדכנים מהגדוד</b>
     <ol>
-      <li>במחשב: גרור את הכפתור הזה לסרגל הסימניות של הדפדפן — <a class="btn primary" href="${esc(bookmarklet())}" onclick="event.preventDefault(); toast('צריך לגרור אותו לסרגל הסימניות, לא ללחוץ כאן')">📥 שלח לפלוגה</a></li>
-      <li>בטלפון: <button class="small" onclick="gdudCopy(this)">העתק את קוד הסימנייה</button>, שמור סימנייה כלשהי, ערוך אותה והדבק את הקוד במקום הכתובת. קרא לה "שלח לפלוגה".</li>
-      <li>היכנס לאתר הגדוד עם הג׳ימייל שלך ופתח את העמוד עם הרשימה.</li>
-      <li>לחץ על הסימנייה "שלח לפלוגה" (בטלפון: כתוב "שלח לפלוגה" בשורת הכתובת ובחר בה). האתר הזה ייפתח ויעדכן את ההשוואה.</li>
+      <li><a class="btn primary" href="${GDUD_ORIGIN}/" target="_blank" rel="noopener">פתח את אתר הגדוד</a> והיכנס עם הג׳ימייל שלך.</li>
+      <li>באתר הגדוד פתח את הרשימה, סמן את כל העמוד והעתק.<br><span class="muted">במחשב: Ctrl+A ואז Ctrl+C (במק: Cmd+A ואז Cmd+C). בטלפון: לחיצה ארוכה על הטקסט ← "בחר הכול" ← "העתק".</span></li>
+      <li>חזור לכאן והדבק בתיבה (Ctrl+V, או בטלפון לחיצה ארוכה ← "הדבק"), ואז לחץ "השווה".</li>
     </ol>
-    <p class="muted">כל פעם שמשהו משתנה בגדוד — לוחצים שוב, וההשוואה מתעדכנת.</p></details>`;
+    <textarea id="gPaste" rows="4" placeholder="הדבק כאן את מה שהעתקת מאתר הגדוד"></textarea>
+    <button class="primary" onclick="gdudPaste()">השווה</button></div>
+    <details class="noprint"><summary class="muted">דרך מהירה במחשב (לא חובה)</summary>
+      <p>אפשר לשמור את הכפתור הזה בסרגל הסימניות (לגרור אותו לשם עם העכבר), ואז באתר הגדוד ללחוץ עליו במקום להעתיק ולהדביק: <a class="btn" href="${esc(bookmarklet())}" onclick="event.preventDefault(); toast('צריך לגרור אותו לסרגל הסימניות')">📥 שלח לפלוגה</a></p></details>`;
   if (G.err) h += `<p class="err">${esc(G.err)}</p>`;
   if (!G.cap) return h + '<div class="empty">עוד לא נשלחו נתונים מהגדוד.</div>';
   const c = gCompare(G.cap);
@@ -797,6 +799,21 @@ async function gdudSet(key, desc) {
   const status = sel.value, note = inp.value.trim();
   try { await api('gdudStatus', key, desc, status, note); G.status[key] = {status, note}; toast('נשמר'); render(); }
   catch (err) { toast(err.message); }
+}
+
+let G_HTML = '';
+document.addEventListener('paste', e => { if (e.target && e.target.id === 'gPaste') G_HTML = e.clipboardData.getData('text/html') || ''; });
+function gdudPaste() {
+  const text = $('#gPaste').value.trim();
+  if (!text) { toast('קודם הדבק בתיבה את מה שהעתקת מאתר הגדוד'); return; }
+  let tables = [];
+  if (G_HTML) {
+    const doc = new DOMParser().parseFromString(G_HTML, 'text/html');
+    tables = [...doc.querySelectorAll('table')].map(t => ({rows: [...t.querySelectorAll('tr')].map(tr => [...tr.querySelectorAll('th,td')].map(c => c.textContent.trim())).filter(r => r.length)}));
+  }
+  G_PENDING = {id: 'p' + Date.now(), at: new Date().toISOString(), url: 'הדבקה מאתר הגדוד', title: '', tables, text: text.slice(0, 400000)};
+  G_HTML = '';
+  gdudStore();
 }
 
 function gdudCopy(btn) {
